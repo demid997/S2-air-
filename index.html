@@ -1,266 +1,98 @@
 <!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Вареник От Оксаны Курбан</title>
+<html lang="ru"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0a1440">
+<title>Касса — ноутбук</title>
 <style>
-  * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-  }
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;font-family:'Segoe UI',system-ui,sans-serif;color:#fff;display:flex;align-items:center;justify-content:center;padding:16px;
+background:linear-gradient(160deg,rgba(10,20,60,.75),rgba(0,90,140,.6)),url('bg.jpg') center/cover fixed,linear-gradient(160deg,#0a1440,#0a6fa8)}
+.card{width:min(94vw,520px);padding:36px;border-radius:28px;background:rgba(255,255,255,.14);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.3);box-shadow:0 20px 60px rgba(0,0,0,.4);text-align:center}
+h1{font-size:30px;margin-bottom:8px}p{opacity:.85;margin-bottom:20px}
+input{width:100%;padding:18px;font-size:32px;text-align:center;border-radius:16px;border:2px solid rgba(255,255,255,.4);background:rgba(0,0,0,.25);color:#fff;letter-spacing:6px;outline:none}
+input:focus{border-color:#7fe3ff}
+button{margin-top:16px;width:100%;padding:18px;font-size:22px;font-weight:700;border:0;border-radius:16px;cursor:pointer;color:#06223a;background:linear-gradient(90deg,#7fe3ff,#b8ffcf)}
+button:active{transform:scale(.98)}
+.err{color:#ff9aa8;min-height:24px;margin-top:12px;font-weight:600}
+.hidden{display:none}
+.status{display:inline-block;padding:6px 16px;border-radius:99px;margin-bottom:16px;font-weight:600}
+.on{background:rgba(0,200,120,.4)}.off{background:rgba(255,70,90,.45)}
+.big{font-size:80px;font-weight:800;margin:6px 0}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;justify-content:center}
+.row button{width:auto;margin:0;padding:10px 18px;font-size:18px;background:rgba(255,255,255,.2);color:#fff}
+.row .red{background:rgba(255,70,90,.55)}
+</style></head><body>
+<div class="card">
 
-  body {
-    font-family: 'Georgia', serif;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
-    padding: 40px 20px;
-    text-align: center;
-    position: relative;
-    overflow-x: hidden;
+<div id="s1"><h1>🎟 Касса</h1><p>Введите пароль</p>
+<input id="pw" type="password" inputmode="numeric" placeholder="••••" autofocus>
+<button id="bLogin">Войти</button><div class="err" id="e1"></div></div>
 
-    /* ФОТО НА ФОНЕ */
-    background-image: url('IMG_5055jpg');
-    background-size: cover;
-    background-position: center;
-    background-attachment: fixed;
-  }
+<div id="s2" class="hidden"><h1>Подключить iPad</h1><p>Введите код с экрана iPad</p>
+<input id="code" maxlength="4" inputmode="numeric" placeholder="0000">
+<button id="bConn">Подключить</button><div class="err" id="e2"></div>
+<div class="row"><button id="bOut">Выйти</button></div></div>
 
-  /* Затемнение поверх фото, чтобы текст читался */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    background: linear-gradient(
-      180deg,
-      rgba(30, 15, 0, 0.55) 0%,
-      rgba(60, 30, 0, 0.65) 50%,
-      rgba(30, 15, 0, 0.8) 100%
-    );
-    z-index: -1;
-  }
+<div id="s3" class="hidden"><div class="status on" id="st">● iPad онлайн</div>
+<h1>Сколько билетов?</h1><p>Число сразу появится на iPad</p>
+<input id="num" inputmode="numeric" placeholder="15">
+<button id="bSend">Отправить на экран</button>
+<div class="row"><button data-d="-5">−5</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="5">+5</button></div>
+<p style="margin:20px 0 0">Сейчас на экране:</p><div class="big" id="cur">—</div>
+<div class="row"><button class="red" id="bZero">Сбросить в 0</button><button class="red" id="bOff">Отключить iPad</button></div>
+<div class="err" id="e3"></div></div>
 
-  /* Плавающие блёстки */
-  .sparkles {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    overflow: hidden;
-  }
+</div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getDatabase,ref,get,update,onValue} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import {getAuth,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const app=initializeApp({apiKey:"AIzaSyDxq5c5dfaS3KGwYopJnITx2NyFdoPCEBM",authDomain:"bank-app-9182e.firebaseapp.com",databaseURL:"https://bank-app-9182e-default-rtdb.firebaseio.com",projectId:"bank-app-9182e",storageBucket:"bank-app-9182e.firebasestorage.app",messagingSenderId:"719094264653",appId:"1:719094264653:web:b291e41e8df5ace2f27d04"});
+const db=getDatabase(app),auth=getAuth(app);
+const EMAIL="kassa@nova.local";           // должен совпадать с пользователем в Firebase Auth и правилами
+const $=id=>document.getElementById(id);
+const show=n=>["s1","s2","s3"].forEach(s=>$(s).classList.toggle("hidden",s!=="s"+n));
+let code=null,unsubs=[],lastSeen=null,lastSeenAt=0,tickets=0;
 
-  .sparkle {
-    position: absolute;
-    width: 6px;
-    height: 6px;
-    background: #ffd966;
-    border-radius: 50%;
-    box-shadow: 0 0 10px 3px #ffd966;
-    animation: twinkle 4s infinite ease-in-out;
-  }
+$("bLogin").onclick=async()=>{$("e1").textContent="";
+ try{await signInWithEmailAndPassword(auth,EMAIL,"nova-"+$("pw").value);
+  sessionStorage.setItem("auth","1");$("pw").value="";after()}
+ catch(e){$("e1").textContent="Неверный пароль"}};
+$("pw").onkeydown=e=>e.key==="Enter"&&$("bLogin").click();
 
-  @keyframes twinkle {
-    0%, 100% { opacity: 0; transform: scale(0.5); }
-    50% { opacity: 1; transform: scale(1.3); }
-  }
+async function after(){code=localStorage.getItem("cashCode");
+ if(code){const s=await get(ref(db,"mass/"+code)).catch(()=>null);
+  if(s&&s.val()&&s.val().connected===true)return openMain()}
+ show(2)}
 
-  .sparkle:nth-child(1) { top: 15%; left: 10%; animation-delay: 0s; }
-  .sparkle:nth-child(2) { top: 25%; left: 85%; animation-delay: 0.8s; }
-  .sparkle:nth-child(3) { top: 65%; left: 20%; animation-delay: 1.6s; }
-  .sparkle:nth-child(4) { top: 75%; left: 80%; animation-delay: 2.4s; }
-  .sparkle:nth-child(5) { top: 45%; left: 50%; animation-delay: 3.2s; }
-  .sparkle:nth-child(6) { top: 10%; left: 60%; animation-delay: 1.2s; }
-  .sparkle:nth-child(7) { top: 85%; left: 45%; animation-delay: 2.1s; }
+$("bConn").onclick=async()=>{const c=$("code").value.trim();$("e2").textContent="";
+ try{const s=await get(ref(db,"mass/"+c));const v=s.val();
+  if(!v||!v.ipadSeen){$("e2").textContent="Код не найден. Проверьте экран iPad";return}
+  await update(ref(db,"mass/"+c),{connected:true,tickets:v.tickets??0,connectedAt:Date.now()});
+  code=c;localStorage.setItem("cashCode",c);openMain();
+ }catch(e){$("e2").textContent="Ошибка: "+e.message}};
+$("code").onkeydown=e=>e.key==="Enter"&&$("bConn").click();
 
-  .content {
-    position: relative;
-    z-index: 2;
-    width: 100%;
-    max-width: 900px;
-  }
+function openMain(){show(3);const r=ref(db,"mass/"+code);
+ unsubs.push(onValue(r,s=>{const v=s.val();if(!v)return;
+  if(v.connected===false){closeMain();return}
+  tickets=v.tickets??0;$("cur").textContent=tickets;
+  if(v.ipadSeen!==lastSeen){lastSeen=v.ipadSeen;lastSeenAt=Date.now()}}));
+ unsubs.push(setInterval(()=>{const ok=Date.now()-lastSeenAt<25000;
+  $("st").className="status "+(ok?"on":"off");$("st").textContent=ok?"● iPad онлайн":"● iPad не отвечает"},3000))}
+function closeMain(){unsubs.forEach(u=>typeof u==="function"?u():clearInterval(u));unsubs=[];lastSeen=null;lastSeenAt=Date.now();show(2)}
 
-  h1 {
-    font-size: clamp(2rem, 6vw, 4.5rem);
-    color: #fff3d6;
-    text-shadow:
-      0 0 12px rgba(255, 200, 100, 0.9),
-      3px 3px 0 #8b3a00,
-      6px 6px 15px rgba(0,0,0,0.7);
-    margin-bottom: 25px;
-    letter-spacing: 2px;
-    animation: float 3s ease-in-out infinite;
-  }
+const push=async n=>{$("e3").textContent="";
+ try{await update(ref(db,"mass/"+code),{tickets:n,updatedAt:Date.now()})}catch(e){$("e3").textContent="Ошибка: "+e.message}};
+$("bSend").onclick=async()=>{const n=parseInt($("num").value,10);
+ if(isNaN(n)||n<0){$("e3").textContent="Введите число";return}await push(n);$("num").value=""};
+$("num").onkeydown=e=>e.key==="Enter"&&$("bSend").click();
+document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>push(Math.max(0,tickets+ +b.dataset.d)));
+$("bZero").onclick=()=>confirm("Сбросить число билетов в 0?")&&push(0);
+$("bOff").onclick=async()=>{if(!confirm("Отключить iPad?"))return;
+ await update(ref(db,"mass/"+code),{connected:false});localStorage.removeItem("cashCode");code=null;closeMain()};
+$("bOut").onclick=async()=>{await signOut(auth);sessionStorage.clear();show(1)};
 
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-10px); }
-  }
-
-  .vareniki {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 20px;
-    margin: 30px 0;
-  }
-
-  .varenik {
-    width: 110px;
-    height: 110px;
-    transition: transform 0.3s ease;
-    cursor: pointer;
-    filter: drop-shadow(0 0 10px rgba(255, 220, 150, 0.8))
-            drop-shadow(0 6px 8px rgba(0,0,0,0.5));
-    animation: bob 3s ease-in-out infinite;
-  }
-
-  .varenik:nth-child(2) { animation-delay: 0.3s; }
-  .varenik:nth-child(3) { animation-delay: 0.6s; }
-  .varenik:nth-child(4) { animation-delay: 0.9s; }
-  .varenik:nth-child(5) { animation-delay: 1.2s; }
-
-  @keyframes bob {
-    0%, 100% { transform: translateY(0) rotate(0deg); }
-    50% { transform: translateY(-12px) rotate(3deg); }
-  }
-
-  .varenik:hover {
-    transform: scale(1.2) rotate(-8deg);
-    filter: drop-shadow(0 0 20px rgba(255, 230, 150, 1));
-  }
-
-  .tagline {
-    font-size: clamp(1.2rem, 3.5vw, 2.2rem);
-    color: #5a2d00;
-    font-weight: bold;
-    background: linear-gradient(180deg, #fff8e7, #ffe4b5);
-    padding: 22px 40px;
-    border-radius: 50px;
-    border: 4px dashed #d2691e;
-    box-shadow:
-      0 0 25px rgba(255, 200, 100, 0.8),
-      0 10px 25px rgba(0,0,0,0.4);
-    margin-top: 20px;
-    display: inline-block;
-    animation: pulse 2s infinite;
-  }
-
-  @keyframes pulse {
-    0%, 100% { transform: scale(1); box-shadow: 0 0 25px rgba(255, 200, 100, 0.8), 0 10px 25px rgba(0,0,0,0.4); }
-    50% { transform: scale(1.05); box-shadow: 0 0 45px rgba(255, 220, 120, 1), 0 10px 25px rgba(0,0,0,0.4); }
-  }
-
-  footer {
-    position: relative;
-    z-index: 2;
-    margin-top: 40px;
-    color: #ffe9c4;
-    font-size: 1rem;
-    text-shadow: 0 0 8px rgba(0,0,0,0.9), 1px 1px 3px #000;
-    opacity: 0.95;
-    letter-spacing: 1px;
-  }
-
-  /* Падающие вареники-эмодзи (декор) */
-  .falling {
-    position: fixed;
-    top: -60px;
-    font-size: 2rem;
-    opacity: 0.35;
-    animation: fall linear infinite;
-    pointer-events: none;
-    z-index: 1;
-  }
-
-  @keyframes fall {
-    0% { transform: translateY(0) rotate(0deg); }
-    100% { transform: translateY(110vh) rotate(360deg); }
-  }
-
-  .falling:nth-child(1) { left: 8%; animation-duration: 12s; animation-delay: 0s; }
-  .falling:nth-child(2) { left: 25%; animation-duration: 15s; animation-delay: 3s; }
-  .falling:nth-child(3) { left: 55%; animation-duration: 13s; animation-delay: 6s; }
-  .falling:nth-child(4) { left: 78%; animation-duration: 17s; animation-delay: 2s; }
-  .falling:nth-child(5) { left: 92%; animation-duration: 14s; animation-delay: 8s; }
-</style>
-</head>
-<body>
-
-  <!-- Блёстки -->
-  <div class="sparkles">
-    <div class="sparkle"></div>
-    <div class="sparkle"></div>
-    <div class="sparkle"></div>
-    <div class="sparkle"></div>
-    <div class="sparkle"></div>
-    <div class="sparkle"></div>
-    <div class="sparkle"></div>
-  </div>
-
-  <!-- Падающие вареники -->
-  <div class="falling">🥟</div>
-  <div class="falling">🥟</div>
-  <div class="falling">🥟</div>
-  <div class="falling">🥟</div>
-  <div class="falling">🥟</div>
-
-  <div class="content">
-    <h1>🥟 Вареник От Оксаны Курбан 🥟</h1>
-
-    <div class="vareniki">
-      <svg class="varenik" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-        <path d="M10,55 Q50,10 90,55 Q50,95 10,55 Z" fill="#f5deb3" stroke="#c8a165" stroke-width="3"/>
-        <path d="M20,55 Q50,35 80,55" fill="none" stroke="#c8a165" stroke-width="2"/>
-        <circle cx="35" cy="55" r="2.5" fill="#c8a165"/>
-        <circle cx="50" cy="52" r="2.5" fill="#c8a165"/>
-        <circle cx="65" cy="55" r="2.5" fill="#c8a165"/>
-      </svg>
-
-      <svg class="varenik" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-        <path d="M10,55 Q50,10 90,55 Q50,95 10,55 Z" fill="#ffefc9" stroke="#c8a165" stroke-width="3"/>
-        <path d="M20,55 Q50,35 80,55" fill="none" stroke="#c8a165" stroke-width="2"/>
-        <circle cx="35" cy="55" r="2.5" fill="#c8a165"/>
-        <circle cx="50" cy="52" r="2.5" fill="#c8a165"/>
-        <circle cx="65" cy="55" r="2.5" fill="#c8a165"/>
-      </svg>
-
-      <svg class="varenik" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-        <path d="M10,55 Q50,10 90,55 Q50,95 10,55 Z" fill="#f5deb3" stroke="#c8a165" stroke-width="3"/>
-        <path d="M20,55 Q50,35 80,55" fill="none" stroke="#c8a165" stroke-width="2"/>
-        <circle cx="35" cy="55" r="2.5" fill="#c8a165"/>
-        <circle cx="50" cy="52" r="2.5" fill="#c8a165"/>
-        <circle cx="65" cy="55" r="2.5" fill="#c8a165"/>
-      </svg>
-
-      <svg class="varenik" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-        <path d="M10,55 Q50,10 90,55 Q50,95 10,55 Z" fill="#ffefc9" stroke="#c8a165" stroke-width="3"/>
-        <path d="M20,55 Q50,35 80,55" fill="none" stroke="#c8a165" stroke-width="2"/>
-        <circle cx="35" cy="55" r="2.5" fill="#c8a165"/>
-        <circle cx="50" cy="52" r="2.5" fill="#c8a165"/>
-        <circle cx="65" cy="55" r="2.5" fill="#c8a165"/>
-      </svg>
-
-      <svg class="varenik" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-        <path d="M10,55 Q50,10 90,55 Q50,95 10,55 Z" fill="#f5deb3" stroke="#c8a165" stroke-width="3"/>
-        <path d="M20,55 Q50,35 80,55" fill="none" stroke="#c8a165" stroke-width="2"/>
-        <circle cx="35" cy="55" r="2.5" fill="#c8a165"/>
-        <circle cx="50" cy="52" r="2.5" fill="#c8a165"/>
-        <circle cx="65" cy="55" r="2.5" fill="#c8a165"/>
-      </svg>
-    </div>
-
-    <div class="tagline">
-      ☕ Вареник в чайнике — залог успеха! ☕
-    </div>
-  </div>
-
-  <footer>
-    © Оксана Курбан — лучшие вареники на свете 🥰
-  </footer>
-
-</body>
-</html>
+if(sessionStorage.getItem("auth")==="1")auth.authStateReady().then(()=>auth.currentUser?after():show(1));
+</script></body></html>
