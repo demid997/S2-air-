@@ -1,98 +1,531 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0a1440">
-<title>Касса — ноутбук</title>
-<style>
-*{box-sizing:border-box;margin:0}
-body{min-height:100vh;font-family:'Segoe UI',system-ui,sans-serif;color:#fff;display:flex;align-items:center;justify-content:center;padding:16px;
-background:linear-gradient(160deg,rgba(10,20,60,.75),rgba(0,90,140,.6)),url('bg.jpg') center/cover fixed,linear-gradient(160deg,#0a1440,#0a6fa8)}
-.card{width:min(94vw,520px);padding:36px;border-radius:28px;background:rgba(255,255,255,.14);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.3);box-shadow:0 20px 60px rgba(0,0,0,.4);text-align:center}
-h1{font-size:30px;margin-bottom:8px}p{opacity:.85;margin-bottom:20px}
-input{width:100%;padding:18px;font-size:32px;text-align:center;border-radius:16px;border:2px solid rgba(255,255,255,.4);background:rgba(0,0,0,.25);color:#fff;letter-spacing:6px;outline:none}
-input:focus{border-color:#7fe3ff}
-button{margin-top:16px;width:100%;padding:18px;font-size:22px;font-weight:700;border:0;border-radius:16px;cursor:pointer;color:#06223a;background:linear-gradient(90deg,#7fe3ff,#b8ffcf)}
-button:active{transform:scale(.98)}
-.err{color:#ff9aa8;min-height:24px;margin-top:12px;font-weight:600}
-.hidden{display:none}
-.status{display:inline-block;padding:6px 16px;border-radius:99px;margin-bottom:16px;font-weight:600}
-.on{background:rgba(0,200,120,.4)}.off{background:rgba(255,70,90,.45)}
-.big{font-size:80px;font-weight:800;margin:6px 0}
-.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;justify-content:center}
-.row button{width:auto;margin:0;padding:10px 18px;font-size:18px;background:rgba(255,255,255,.2);color:#fff}
-.row .red{background:rgba(255,70,90,.55)}
-</style></head><body>
-<div class="card">
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Касса Массового Катания | Панель Управления</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --danger-color: #dc2626;
+            --danger-hover: #b91c1c;
+            --success-color: #16a34a;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
 
-<div id="s1"><h1>🎟 Касса</h1><p>Введите пароль</p>
-<input id="pw" type="password" inputmode="numeric" placeholder="••••" autofocus>
-<button id="bLogin">Войти</button><div class="err" id="e1"></div></div>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
-<div id="s2" class="hidden"><h1>Подключить iPad</h1><p>Введите код с экрана iPad</p>
-<input id="code" maxlength="4" inputmode="numeric" placeholder="0000">
-<button id="bConn">Подключить</button><div class="err" id="e2"></div>
-<div class="row"><button id="bOut">Выйти</button></div></div>
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
 
-<div id="s3" class="hidden"><div class="status on" id="st">● iPad онлайн</div>
-<h1>Сколько билетов?</h1><p>Число сразу появится на iPad</p>
-<input id="num" inputmode="numeric" placeholder="15">
-<button id="bSend">Отправить на экран</button>
-<div class="row"><button data-d="-5">−5</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="5">+5</button></div>
-<p style="margin:20px 0 0">Сейчас на экране:</p><div class="big" id="cur">—</div>
-<div class="row"><button class="red" id="bZero">Сбросить в 0</button><button class="red" id="bOff">Отключить iPad</button></div>
-<div class="err" id="e3"></div></div>
+        .container {
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: var(--shadow-lg);
+            width: 100%;
+            max-width: 500px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
 
-</div>
-<script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getDatabase,ref,get,update,onValue} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import {getAuth,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-const app=initializeApp({apiKey:"AIzaSyDxq5c5dfaS3KGwYopJnITx2NyFdoPCEBM",authDomain:"bank-app-9182e.firebaseapp.com",databaseURL:"https://bank-app-9182e-default-rtdb.firebaseio.com",projectId:"bank-app-9182e",storageBucket:"bank-app-9182e.firebasestorage.app",messagingSenderId:"719094264653",appId:"1:719094264653:web:b291e41e8df5ace2f27d04"});
-const db=getDatabase(app),auth=getAuth(app);
-const EMAIL="kassa@nova.local";           // должен совпадать с пользователем в Firebase Auth и правилами
-const $=id=>document.getElementById(id);
-const show=n=>["s1","s2","s3"].forEach(s=>$(s).classList.toggle("hidden",s!=="s"+n));
-let code=null,unsubs=[],lastSeen=null,lastSeenAt=0,tickets=0;
+        .header {
+            background: var(--primary-color);
+            color: white;
+            padding: 24px;
+            text-align: center;
+        }
 
-$("bLogin").onclick=async()=>{$("e1").textContent="";
- try{await signInWithEmailAndPassword(auth,EMAIL,"nova-"+$("pw").value);
-  sessionStorage.setItem("auth","1");$("pw").value="";after()}
- catch(e){$("e1").textContent="Неверный пароль"}};
-$("pw").onkeydown=e=>e.key==="Enter"&&$("bLogin").click();
+        .header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
 
-async function after(){code=localStorage.getItem("cashCode");
- if(code){const s=await get(ref(db,"mass/"+code)).catch(()=>null);
-  if(s&&s.val()&&s.val().connected===true)return openMain()}
- show(2)}
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
 
-$("bConn").onclick=async()=>{const c=$("code").value.trim();$("e2").textContent="";
- try{const s=await get(ref(db,"mass/"+c));const v=s.val();
-  if(!v||!v.ipadSeen){$("e2").textContent="Код не найден. Проверьте экран iPad";return}
-  await update(ref(db,"mass/"+c),{connected:true,tickets:v.tickets??0,connectedAt:Date.now()});
-  code=c;localStorage.setItem("cashCode",c);openMain();
- }catch(e){$("e2").textContent="Ошибка: "+e.message}};
-$("code").onkeydown=e=>e.key==="Enter"&&$("bConn").click();
+        .content {
+            padding: 32px;
+        }
 
-function openMain(){show(3);const r=ref(db,"mass/"+code);
- unsubs.push(onValue(r,s=>{const v=s.val();if(!v)return;
-  if(v.connected===false){closeMain();return}
-  tickets=v.tickets??0;$("cur").textContent=tickets;
-  if(v.ipadSeen!==lastSeen){lastSeen=v.ipadSeen;lastSeenAt=Date.now()}}));
- unsubs.push(setInterval(()=>{const ok=Date.now()-lastSeenAt<25000;
-  $("st").className="status "+(ok?"on":"off");$("st").textContent=ok?"● iPad онлайн":"● iPad не отвечает"},3000))}
-function closeMain(){unsubs.forEach(u=>typeof u==="function"?u():clearInterval(u));unsubs=[];lastSeen=null;lastSeenAt=Date.now();show(2)}
+        .form-group {
+            margin-bottom: 20px;
+        }
 
-const push=async n=>{$("e3").textContent="";
- try{await update(ref(db,"mass/"+code),{tickets:n,updatedAt:Date.now()})}catch(e){$("e3").textContent="Ошибка: "+e.message}};
-$("bSend").onclick=async()=>{const n=parseInt($("num").value,10);
- if(isNaN(n)||n<0){$("e3").textContent="Введите число";return}await push(n);$("num").value=""};
-$("num").onkeydown=e=>e.key==="Enter"&&$("bSend").click();
-document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>push(Math.max(0,tickets+ +b.dataset.d)));
-$("bZero").onclick=()=>confirm("Сбросить число билетов в 0?")&&push(0);
-$("bOff").onclick=async()=>{if(!confirm("Отключить iPad?"))return;
- await update(ref(db,"mass/"+code),{connected:false});localStorage.removeItem("cashCode");code=null;closeMain()};
-$("bOut").onclick=async()=>{await signOut(auth);sessionStorage.clear();show(1)};
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 8px;
+        }
 
-if(sessionStorage.getItem("auth")==="1")auth.authStateReady().then(()=>auth.currentUser?after():show(1));
-</script></body></html>
+        input[type="password"],
+        input[type="number"],
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 16px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            background-color: var(--primary-color);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            margin-bottom: 12px;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+        }
+
+        .btn-danger:hover {
+            background-color: var(--danger-hover);
+        }
+
+        .btn-secondary {
+            background-color: var(--text-muted);
+        }
+
+        .btn-secondary:hover {
+            background-color: #475569;
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background-color: #f1f5f9;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            font-size: 14px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: var(--text-muted);
+        }
+
+        .dot.connected {
+            background-color: var(--success-color);
+            box-shadow: 0 0 8px var(--success-color);
+        }
+
+        .dot.disconnected {
+            background-color: var(--danger-color);
+        }
+
+        .pair-code-display {
+            font-family: 'Courier New', monospace;
+            font-size: 28px;
+            font-weight: 900;
+            letter-spacing: 4px;
+            color: var(--primary-color);
+            text-align: center;
+            padding: 16px;
+            background: #eff6ff;
+            border: 2px dashed var(--primary-color);
+            border-radius: 8px;
+            margin-bottom: 24px;
+        }
+
+        .history-panel {
+            margin-top: 24px;
+            border-top: 2px solid var(--border-color);
+            padding-top: 16px;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .history-header h3 {
+            font-size: 16px;
+            color: var(--text-main);
+        }
+
+        .history-list {
+            max-height: 250px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: #fafafa;
+        }
+
+        .history-item {
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-muted);
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-item .time {
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .error-message {
+            color: var(--danger-color);
+            font-size: 14px;
+            text-align: center;
+            margin-bottom: 12px;
+            display: none;
+            padding: 8px;
+            background: #fef2f2;
+            border-radius: 6px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Анимация появления */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container fade-in">
+        <div class="header">
+            <h1>🎟️ Управление Кассой</h1>
+            <p>Массовое катание | Панель администратора</p>
+        </div>
+
+        <div class="content">
+            <!-- Экран входа -->
+            <div id="loginScreen">
+                <div id="loginError" class="error-message">Неверный пароль. Попробуйте снова.</div>
+                <div class="form-group">
+                    <label for="passwordInput">Введите пароль доступа</label>
+                    <input type="password" id="passwordInput" placeholder="••••" autocomplete="off">
+                </div>
+                <button class="btn" onclick="app.handleLogin()">Войти в систему</button>
+            </div>
+
+            <!-- Экран управления -->
+            <div id="dashboardScreen" class="hidden">
+                <div class="status-bar">
+                    <div class="status-indicator">
+                        <div id="connectionDot" class="dot"></div>
+                        <span id="connectionText">Проверка связи...</span>
+                    </div>
+                    <span id="currentTime">00:00</span>
+                </div>
+
+                <label>Код подключения для iPad:</label>
+                <div id="pairCodeDisplay" class="pair-code-display">----</div>
+
+                <div class="form-group">
+                    <label for="ticketCountInput">Количество оставшихся билетов</label>
+                    <input type="number" id="ticketCountInput" placeholder="Например: 15" min="0">
+                </div>
+
+                <button class="btn" onclick="app.updateTickets()">📤 Отправить на экран iPad</button>
+                <button class="btn btn-danger" onclick="app.setSoldOut()">🚫 Билеты закончились (0)</button>
+                
+                <div style="display: flex; gap: 10px; margin-top: 10px;">
+                    <button class="btn btn-secondary" onclick="app.resetPairCode()" style="flex: 1;">🔄 Сменить код</button>
+                    <button class="btn btn-secondary" onclick="app.logout()" style="flex: 1;">🚪 Выход</button>
+                </div>
+
+                <div class="history-panel">
+                    <div class="history-header">
+                        <h3>📜 История изменений</h3>
+                        <button class="btn btn-secondary" style="width: auto; padding: 6px 12px; font-size: 12px; margin: 0;" onclick="app.clearHistory()">Очистить</button>
+                    </div>
+                    <div id="historyList" class="history-list">
+                        <div class="history-item" style="justify-content: center; color: #94a3b8;">История пуста</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getDatabase, ref, set, onValue, push, serverTimestamp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+        import { getAuth, signInAnonymously, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDxq5c5dfaS3KGwYopJnITx2NyFdoPCEBM",
+            authDomain: "bank-app-9182e.firebaseapp.com",
+            databaseURL: "https://bank-app-9182e-default-rtdb.firebaseio.com",
+            projectId: "bank-app-9182e",
+            storageBucket: "bank-app-9182e.firebasestorage.app",
+            messagingSenderId: "719094264653",
+            appId: "1:719094264653:web:b291e41e8df5ace2f27d04"
+        };
+
+        const appInstance = initializeApp(firebaseConfig);
+        const db = getDatabase(appInstance);
+        const auth = getAuth(appInstance);
+
+        class KassaAdmin {
+            constructor() {
+                this.pairCode = localStorage.getItem('kassa_admin_pair_code') || this.generateCode();
+                this.history = JSON.parse(localStorage.getItem('kassa_history') || '[]');
+                this.isAuthenticated = false;
+                
+                this.initDOM();
+                this.startClock();
+                this.renderHistory();
+                this.setupAuthListener();
+            }
+
+            initDOM() {
+                this.loginScreen = document.getElementById('loginScreen');
+                this.dashboardScreen = document.getElementById('dashboardScreen');
+                this.passwordInput = document.getElementById('passwordInput');
+                this.loginError = document.getElementById('loginError');
+                this.pairCodeDisplay = document.getElementById('pairCodeDisplay');
+                this.ticketCountInput = document.getElementById('ticketCountInput');
+                this.connectionDot = document.getElementById('connectionDot');
+                this.connectionText = document.getElementById('connectionText');
+                this.historyList = document.getElementById('historyList');
+
+                this.pairCodeDisplay.textContent = this.pairCode;
+
+                this.passwordInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.handleLogin();
+                });
+
+                this.ticketCountInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.updateTickets();
+                });
+            }
+
+            generateCode() {
+                const code = Math.floor(1000 + Math.random() * 9000).toString();
+                localStorage.setItem('kassa_admin_pair_code', code);
+                return code;
+            }
+
+            setupAuthListener() {
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        this.isAuthenticated = true;
+                        this.monitorConnection();
+                    } else {
+                        this.isAuthenticated = false;
+                        this.updateConnectionStatus(false);
+                    }
+                });
+            }
+
+            async handleLogin() {
+                const password = this.passwordInput.value.trim();
+                if (password === '1312') {
+                    this.loginError.style.display = 'none';
+                    try {
+                        await signInAnonymously(auth);
+                        this.loginScreen.classList.add('hidden');
+                        this.dashboardScreen.classList.remove('hidden');
+                        this.dashboardScreen.classList.add('fade-in');
+                        this.passwordInput.value = '';
+                    } catch (error) {
+                        console.error("Ошибка авторизации:", error);
+                        this.showError("Ошибка подключения к базе данных");
+                    }
+                } else {
+                    this.showError("Неверный пароль");
+                    this.passwordInput.value = '';
+                    this.passwordInput.focus();
+                }
+            }
+
+            showError(msg) {
+                this.loginError.textContent = msg;
+                this.loginError.style.display = 'block';
+            }
+
+            async updateTickets() {
+                if (!this.isAuthenticated) return;
+                
+                const count = parseInt(this.ticketCountInput.value, 10);
+                if (isNaN(count) || count < 0) {
+                    alert("Пожалуйста, введите корректное число билетов (0 или больше).");
+                    return;
+                }
+
+                try {
+                    await set(ref(db, `display/${this.pairCode}`), {
+                        count: count,
+                        timestamp: serverTimestamp(),
+                        updatedBy: 'AdminPanel'
+                    });
+                    
+                    this.addToHistory(`Установлено: ${count} бил.`);
+                    this.ticketCountInput.value = '';
+                    this.ticketCountInput.focus();
+                } catch (error) {
+                    console.error("Ошибка записи:", error);
+                    alert("Не удалось обновить данные. Проверьте интернет.");
+                }
+            }
+
+            async setSoldOut() {
+                if (!this.isAuthenticated) return;
+                if (!confirm("Вы уверены, что хотите показать 'Билеты закончились'?")) return;
+
+                try {
+                    await set(ref(db, `display/${this.pairCode}`), {
+                        count: 0,
+                        timestamp: serverTimestamp(),
+                        updatedBy: 'AdminPanel'
+                    });
+                    this.addToHistory("Статус: Билеты закончились");
+                } catch (error) {
+                    console.error("Ошибка записи:", error);
+                }
+            }
+
+            resetPairCode() {
+                if (!confirm("Смена кода потребует его повторного ввода на iPad. Продолжить?")) return;
+                this.pairCode = this.generateCode();
+                this.pairCodeDisplay.textContent = this.pairCode;
+                this.addToHistory("Сгенерирован новый код подключения");
+            }
+
+            logout() {
+                signOut(auth).then(() => {
+                    this.dashboardScreen.classList.add('hidden');
+                    this.loginScreen.classList.remove('hidden');
+                    this.loginScreen.classList.add('fade-in');
+                });
+            }
+
+            addToHistory(action) {
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                const entry = { time: timeStr, action: action, id: Date.now() };
+                
+                this.history.unshift(entry);
+                if (this.history.length > 50) this.history.pop(); // Храним последние 50
+                
+                localStorage.setItem('kassa_history', JSON.stringify(this.history));
+                this.renderHistory();
+            }
+
+            renderHistory() {
+                if (this.history.length === 0) {
+                    this.historyList.innerHTML = '<div class="history-item" style="justify-content: center; color: #94a3b8;">История пуста</div>';
+                    return;
+                }
+
+                this.historyList.innerHTML = this.history.map(item => `
+                    <div class="history-item">
+                        <span class="time">${item.time}</span>
+                        <span>${item.action}</span>
+                    </div>
+                `).join('');
+            }
+
+            clearHistory() {
+                if (!confirm("Очистить всю историю изменений?")) return;
+                this.history = [];
+                localStorage.removeItem('kassa_history');
+                this.renderHistory();
+            }
+
+            monitorConnection() {
+                const connectedRef = ref(db, ".info/connected");
+                onValue(connectedRef, (snap) => {
+                    this.updateConnectionStatus(snap.val() === true);
+                });
+            }
+
+            updateConnectionStatus(isConnected) {
+                if (isConnected) {
+                    this.connectionDot.className = 'dot connected';
+                    this.connectionText.textContent = 'iPad подключен (онлайн)';
+                } else {
+                    this.connectionDot.className = 'dot disconnected';
+                    this.connectionText.textContent = 'Нет связи с базой';
+                }
+            }
+
+            startClock() {
+                const update = () => {
+                    const now = new Date();
+                    const el = document.getElementById('currentTime');
+                    if (el) el.textContent = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+                };
+                update();
+                setInterval(update, 1000);
+            }
+        }
+
+        window.app = new KassaAdmin();
+    </script>
+</body>
+</html>
